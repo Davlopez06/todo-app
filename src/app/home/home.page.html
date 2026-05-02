@@ -39,6 +39,9 @@
         </ion-item-option>
       </ion-item-options>
     </ion-item-sliding>
+    <ion-label *ngIf="tasks$ | async as tasks">
+      <p class="no-task" *ngIf="tasks.length === 0">No tienes tareas</p>
+    </ion-label>
   </ion-list>
 
   <ion-fab vertical="bottom" horizontal="end" slot="fixed">

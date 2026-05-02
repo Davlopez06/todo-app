@@ -11,7 +11,8 @@
     "test": "ng test",
     "lint": "ng lint",
     "build:android:apk": "npm run build -- --configuration=production && cd platforms/android && ./gradlew.bat assembleRelease",
-    "build:android:aab": "npm run build -- --configuration=production && cd platforms/android && ./gradlew.bat bundleRelease"
+    "build:android:aab": "npm run build -- --configuration=production && cd platforms/android && ./gradlew.bat bundleRelease",
+    "build:android:debug": "npx ng build && npx ionic cordova prepare android --no-build && cd platforms/android && ./gradlew.bat assembleDebug"
   },
   "private": true,
   "dependencies": {

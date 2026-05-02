@@ -21,11 +21,6 @@ export class TaskService {
     const storage = await this.storage.create();
     this._storage = storage;
     this.loadData();
-
-    if (this._categories.value.length === 0) {
-      await this.addCategory('Trabajo', 'danger');
-      await this.addCategory('Personal', 'success');
-    }
   }
 
   private async loadData() {
@@ -35,7 +30,17 @@ export class TaskService {
     this._categories.next(savedCategories);
   }
 
-  async addTask(title: string, categoryId?: string) {
+  async addTask(title: string, categoryName?: string) {
+    const currentCats = this._categories.value;
+
+    const normalizedNewName = categoryName?.trim().toLowerCase();
+
+    const exists = currentCats.find(
+      (cat) => cat.name.trim().toLowerCase() === normalizedNewName,
+    );
+
+    const categoryId = exists?.id || undefined;
+
     const newTask: Task = {
       id: Date.now().toString(),
       title,
@@ -49,10 +54,35 @@ export class TaskService {
     await this._storage?.set('tasks', currentTasks);
   }
 
-  async deleteTask(id: string) {
-    const filteredTasks = this._tasks.value.filter((t) => t.id !== id);
-    this._tasks.next(filteredTasks);
-    await this._storage?.set('tasks', filteredTasks);
+  async deleteTask(taskId: string) {
+    const currentTasks = this._tasks.value;
+    const taskToDelete = currentTasks.find((t) => t.id === taskId);
+
+    if (!taskToDelete) return;
+
+    const categoryIdToCheck = taskToDelete.categoryId;
+
+    const updatedTasks = currentTasks.filter((t) => t.id !== taskId);
+    this._tasks.next(updatedTasks);
+    await this._storage?.set('tasks', updatedTasks);
+
+    if (categoryIdToCheck) {
+      const isCategoryStillUsed = updatedTasks.some(
+        (t) => t.categoryId === categoryIdToCheck,
+      );
+
+      if (!isCategoryStillUsed) {
+        await this.removeCategory(categoryIdToCheck);
+      }
+    }
+  }
+
+  private async removeCategory(categoryId: string) {
+    const currentCats = this._categories.value;
+    const updatedCats = currentCats.filter((c) => c.id !== categoryId);
+
+    this._categories.next(updatedCats);
+    await this._storage?.set('categories', updatedCats);
   }
 
   getFilteredTasks(categoryId: string | null): Observable<Task[]> {
@@ -69,14 +99,30 @@ export class TaskService {
   }
 
   async addCategory(name: string, color: string) {
+    if (!name) return;
+    
+    const currentCats = this._categories.value;
+
+    const normalizedNewName = name.trim().toLowerCase();
+
+    const exists = currentCats.some(
+      (cat) => cat.name.trim().toLowerCase() === normalizedNewName,
+    );
+
+    if (exists) {
+      return;
+    }
+
     const newCat: Category = {
       id: Date.now().toString(),
-      name,
+      name: name.trim(),
       color,
     };
-    const currentCats = [...this._categories.value, newCat];
-    this._categories.next(currentCats);
-    await this._storage?.set('categories', currentCats);
+
+    const updatedCats = [...currentCats, newCat];
+
+    this._categories.next(updatedCats);
+    await this._storage?.set('categories', updatedCats);
   }
 
   async updateTask(updatedTask: Task) {

@@ -13,15 +13,21 @@ import {
 import { routes } from './app/app.routes';
 import { AppComponent } from './app/app.component';
 import { importProvidersFrom } from '@angular/core';
-import { IonicStorageModule } from '@ionic/storage-angular'
+import { IonicStorageModule } from '@ionic/storage-angular';
 import { provideFirebaseApp, initializeApp } from '@angular/fire/app';
-import { provideRemoteConfig, getRemoteConfig } from '@angular/fire/remote-config';
-import { environment } from './environments/environment';;
+import {
+  provideRemoteConfig,
+  getRemoteConfig,
+} from '@angular/fire/remote-config';
+import { environment } from './environments/environment';
 
 bootstrapApplication(AppComponent, {
   providers: [
     { provide: RouteReuseStrategy, useClass: IonicRouteStrategy },
-    provideIonicAngular(),
+    provideIonicAngular({
+      mode: 'md',
+      animated: true,
+    }),
     provideRouter(routes, withPreloading(PreloadAllModules)),
     importProvidersFrom(IonicStorageModule.forRoot()),
     provideFirebaseApp(() => initializeApp(environment.firebase)),
