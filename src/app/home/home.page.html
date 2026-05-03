@@ -21,6 +21,12 @@
 <ion-content [fullscreen]="true">
   <ion-list>
     <ion-item-sliding *ngFor="let task of tasks$ | async; trackBy: trackByFn">
+      <ion-item-options side="start">
+        <ion-item-option color="warning" (click)="editTask(task)">
+          <ion-icon slot="icon-only" name="pencil"></ion-icon>
+        </ion-item-option>
+      </ion-item-options>
+
       <ion-item>
         <ion-checkbox
           slot="start"
@@ -43,6 +49,18 @@
       <p class="no-task" *ngIf="tasks.length === 0">No tienes tareas</p>
     </ion-label>
   </ion-list>
+
+  <ion-fab
+    *ngIf="showCategories"
+    color="warning"
+    horizontal="start"
+    slot="fixed"
+    vertical="bottom"
+  >
+    <ion-fab-button (click)="presentCategorySheet()" color="warning">
+      <ion-icon name="pencil"></ion-icon>
+    </ion-fab-button>
+  </ion-fab>
 
   <ion-fab vertical="bottom" horizontal="end" slot="fixed">
     <ion-fab-button (click)="presentAlertPrompt()">

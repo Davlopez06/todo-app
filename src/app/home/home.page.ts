@@ -19,13 +19,14 @@ import {
   IonItemOptions,
   IonItemOption,
   AlertController,
+  ActionSheetController,
 } from '@ionic/angular/standalone';
 import { TaskService } from '../services/task.service';
 import { Task, Category } from '../models/todo.model';
-import { BehaviorSubject, Observable } from 'rxjs';
+import { BehaviorSubject, firstValueFrom, Observable } from 'rxjs';
 import { ConfigService } from '../services/config.service';
 import { addIcons } from 'ionicons';
-import { trash, add } from 'ionicons/icons';
+import { trash, add, pencil } from 'ionicons/icons';
 
 @Component({
   selector: 'app-home',
@@ -65,6 +66,7 @@ export class HomePage implements OnInit {
     private configService: ConfigService,
     private taskService: TaskService,
     private alertCtrl: AlertController,
+    private actionSheetCtrl: ActionSheetController,
   ) {
     this.configService.showCategories$.subscribe((val) => {
       this.showCategories = val;
@@ -75,7 +77,7 @@ export class HomePage implements OnInit {
     );
     this.categories$ = this.taskService.getCategories();
 
-    addIcons({ trash, add });
+    addIcons({ trash, add, pencil });
   }
 
   ngOnInit() {}
@@ -109,6 +111,32 @@ export class HomePage implements OnInit {
     await alert.present();
   }
 
+  async presentCategorySheet() {
+    const categories = await firstValueFrom(this.taskService.getCategories());
+    const buttons = categories.map((cat) => ({
+      text: cat.name,
+      icon: 'checkmark-circle-outline',
+      handler: () => {
+        this.editCategory(cat);
+      },
+    }));
+
+    const actionSheet = await this.actionSheetCtrl.create({
+      header: 'Seleccionar Categoría',
+      subHeader: 'Opciones de organización',
+      buttons: [
+        ...buttons,
+        {
+          text: 'Cancelar',
+          role: 'cancel',
+          icon: 'close',
+        },
+      ],
+    });
+
+    await actionSheet.present();
+  }
+
   filterByCategory(event: any) {
     const val = event.detail.value;
     const categoryId = val === 'all' ? null : val;
@@ -125,5 +153,68 @@ export class HomePage implements OnInit {
 
   getCategoryName(categoryId: string): string {
     return this.taskService.getCategoryName(categoryId);
+  }
+
+  async editCategory(category: Category) {
+    const alert = await this.alertCtrl.create({
+      header: 'Editar Categoria',
+      inputs: [
+        {
+          name: 'title',
+          type: 'text',
+          value: category.name,
+          placeholder: 'Nombre de la categoria',
+        },
+      ],
+      buttons: [
+        { text: 'Cancelar', role: 'cancel' },
+        {
+          text: 'Actualizar',
+          handler: (data) => {
+            if (data.title) {
+              const updatedCategory = { ...category, name: data.title };
+              this.taskService.updateCategory(updatedCategory);
+            }
+          },
+        },
+      ],
+    });
+    await alert.present();
+  }
+
+  async editTask(task: Task) {
+    const alert = await this.alertCtrl.create({
+      header: 'Editar Tarea',
+      inputs: [
+        {
+          name: 'title',
+          type: 'text',
+          value: task.title,
+          placeholder: 'Nombre de la tarea',
+        },
+        {
+          name: 'categoryName',
+          type: 'text',
+          value: this.getCategoryName(task.categoryId || ''),
+          placeholder: 'Categoría (opcional)',
+        },
+      ],
+      buttons: [
+        { text: 'Cancelar', role: 'cancel' },
+        {
+          text: 'Actualizar',
+          handler: (data) => {
+            if (data.title) {
+              const lastCategory = task.categoryId;
+              const updatedTask = { ...task, title: data.title };
+              this.taskService.addCategory(data.categoryName, 'danger');
+              this.taskService.updateTask(updatedTask, data.categoryName);
+              this.taskService.validateAndRemoveCategory(lastCategory || '');
+            }
+          },
+        },
+      ],
+    });
+    await alert.present();
   }
 }

@@ -100,7 +100,7 @@ export class TaskService {
 
   async addCategory(name: string, color: string) {
     if (!name) return;
-    
+
     const currentCats = this._categories.value;
 
     const normalizedNewName = name.trim().toLowerCase();
@@ -125,9 +125,24 @@ export class TaskService {
     await this._storage?.set('categories', updatedCats);
   }
 
-  async updateTask(updatedTask: Task) {
+  async updateTask(updatedTask: Task, categoryName?: string) {
+    const currentCats = this._categories.value;
+
+    const normalizedNewName = categoryName?.trim().toLowerCase();
+
+    const exists = currentCats.find(
+      (cat) => cat.name.trim().toLowerCase() === normalizedNewName,
+    );
+
+    const categoryId = exists?.id || undefined;
+
     const tasks = this._tasks.value.map((t) =>
-      t.id === updatedTask.id ? updatedTask : t,
+      t.id === updatedTask.id
+        ? {
+            ...updatedTask,
+            categoryId: categoryId ? categoryId : updatedTask.categoryId,
+          }
+        : t,
     );
 
     this._tasks.next(tasks);
@@ -139,5 +154,29 @@ export class TaskService {
     const categories = this._categories.value;
     const category = categories.find((c) => c.id === id);
     return category ? category.name : 'Sin categoría';
+  }
+
+  async validateAndRemoveCategory(categoryId: string) {
+    const isNotEmpty = this._tasks.value.some(
+      (task) => task.categoryId === categoryId,
+    );
+
+    if (isNotEmpty) return;
+
+    const currentCats = this._categories.value;
+    const updatedCats = currentCats.filter((c) => c.id !== categoryId);
+
+    this._categories.next(updatedCats);
+    await this._storage?.set('categories', updatedCats);
+  }
+
+  async updateCategory(updatedCategory: Category) {
+    const categories = this._categories.value.map((t) =>
+      t.id === updatedCategory.id ? updatedCategory : t,
+    );
+
+    this._categories.next(categories);
+
+    await this._storage?.set('categories', categories);
   }
 }
