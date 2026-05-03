@@ -66,23 +66,16 @@ export class HomePage implements OnInit {
     private taskService: TaskService,
     private alertCtrl: AlertController,
   ) {
-    // this.configService.showCategories$.subscribe((val) => {
-    //   this.showCategories = val;
-    // });
+    this.configService.showCategories$.subscribe((val) => {
+      this.showCategories = val;
+    });
 
     this.tasks$ = this.taskService.getFilteredTasks(
       this.selectedCategory.value,
     );
     this.categories$ = this.taskService.getCategories();
 
-    this.categories$.subscribe((categories) => {
-      if (categories && categories.length > 0) {
-        this.showCategories = true;
-      }
-    });
-
     addIcons({ trash, add });
-    console.log(this.showCategories, this.categories$,this.tasks$);
   }
 
   ngOnInit() {}

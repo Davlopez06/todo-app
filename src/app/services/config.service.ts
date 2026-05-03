@@ -14,14 +14,15 @@ export class ConfigService {
   }
 
   async init() {
-    try {
-      this.remoteConfig.settings.minimumFetchIntervalMillis = 3600000;
-      
-      await fetchAndActivate(this.remoteConfig);
-      const val = getValue(this.remoteConfig, 'show_categories_filter').asBoolean();
-      this._showCategories.next(val);
-    } catch (err) {
-      console.error('Error cargando Remote Config', err);
-    }
+try {
+    this.remoteConfig.settings.minimumFetchIntervalMillis = 0; 
+    
+    await fetchAndActivate(this.remoteConfig);
+    const val = getValue(this.remoteConfig, 'show_categories_filter').asBoolean();
+
+    this._showCategories.next(val);
+  } catch (err) {
+    console.error('Error cargando Remote Config', err);
+  }
   }
 }
